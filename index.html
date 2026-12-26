@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>حاسبة تسعير المنتجات | Product Pricing Calculator</title>
+<meta name="description" content="حاسبة تسعير مجانية: احسب سعر البيع من التكلفة والهامش أو الخصم وصافي الربح. Free product pricing calculator: selling price from cost, margin, markup and discount, with net profit.">
+<meta name="keywords" content="تسعير المنتجات, حاسبة تسعير, هامش الربح, سعر البيع, خصم, product pricing calculator, profit margin calculator, markup calculator">
+<style>
+*{box-sizing:border-box}body{font-family:system-ui,Tahoma,Arial,sans-serif;margin:0;background:#f4f6f8;color:#17202a;line-height:1.7}
+main{max-width:820px;margin:0 auto;padding:24px 16px 48px}h1{font-size:1.6rem;margin:.2em 0}.sub,.note{color:#556}.note{font-size:.92rem}
+.card{background:#fff;border:1px solid #dde3e8;border-radius:14px;padding:20px;margin-top:16px}
+label{display:block;font-weight:600;margin-top:12px}input{width:100%;padding:9px;border:1px solid #c9d2da;border-radius:8px;font:inherit;margin-top:4px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:600px){.row{grid-template-columns:1fr}}
+.res{background:#f0f7f2;border:1px dashed #2e7d4f;border-radius:8px;padding:14px;margin-top:16px}.res .big{font-size:1.25rem;font-weight:800}
+.neg{color:#b00020}h2{font-size:1.1rem;margin:.4em 0 0}
+</style>
+</head>
+<body>
+<main>
+<h1>حاسبة تسعير المنتجات</h1>
+<p class="sub">حط تكلفتك الكاملة والهامش اللي عاوزه، واعرف سعر البيع وصافي ربحك بعد الخصم كمان.</p>
+<div class="card">
+<h2>التكلفة</h2>
+<div class="row">
+<div><label for="cost">تكلفة المنتج (جنيه)</label><input id="cost" type="number" min="0" step="any" value="200"></div>
+<div><label for="extra">تكاليف إضافية للقطعة: تغليف/شحن/إعلانات/رسوم (جنيه)</label><input id="extra" type="number" min="0" step="any" value="30"></div>
+</div>
+<h2 style="margin-top:20px">هدف التسعير</h2>
+<div class="row">
+<div><label for="margin">هامش الربح المستهدف % من سعر البيع</label><input id="margin" type="number" min="0" max="99" step="any" value="40"></div>
+<div><label for="discount">خصم هتعمله للعميل % (اختياري)</label><input id="discount" type="number" min="0" max="100" step="any" value="0"></div>
+</div>
+<div class="res" id="res"></div>
+</div>
+<p class="note">الفرق بين الهامش والزيادة على التكلفة: هامش 40% يعني الربح 40% من سعر البيع، وسعر البيع = التكلفة الكاملة ÷ (1 − الهامش). أما الزيادة على التكلفة (Markup) فهي الربح كنسبة من التكلفة نفسها، وبتظهر في النتيجة للمقارنة. الأرقام تقديرية على حسب التكاليف اللي تدخلها، ومش بتشمل ضرائب أو مرتجعات إلا لو ضفتها في التكاليف الإضافية.</p>
+</main>
+<script>
+"use strict";
+function calcPricing(cost,extra,marginPct,discountPct){
+  var totalCost=cost+extra;
+  var margin=Math.min(Math.max(marginPct,0),99)/100;
+  var price=margin<1?totalCost/(1-margin):0;
+  var profit=price-totalCost;
+  var markup=totalCost>0?(profit/totalCost*100):0;
+  var discounted=price*(1-Math.min(Math.max(discountPct,0),100)/100);
+  var netAfterDiscount=discounted-totalCost;
+  var marginAfter=discounted>0?(netAfterDiscount/discounted*100):0;
+  // Price to set before discount so that after discount you still hit the target margin
+  var priceBeforeDiscount=(discountPct>0&&discountPct<100)?price/(1-discountPct/100):price;
+  return {totalCost:totalCost,price:price,profit:profit,markup:markup,
+          discounted:discounted,netAfterDiscount:netAfterDiscount,
+          marginAfter:marginAfter,priceBeforeDiscount:priceBeforeDiscount};
+}
+function fmt(n){return n.toLocaleString("ar-EG",{minimumFractionDigits:2,maximumFractionDigits:2})+" جنيه";}
+function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function update(){
+  var r=calcPricing(num("cost"),num("extra"),num("margin"),num("discount"));
+  var html="التكلفة الكاملة للقطعة: <b>"+fmt(r.totalCost)+"</b><br>"+
+    '<span class="big">سعر البيع المقترح: '+fmt(r.price)+"</span><br>"+
+    "صافي الربح للقطعة: <b>"+fmt(r.profit)+"</b> (زيادة على التكلفة "+r.markup.toFixed(1)+"%)";
+  if(num("discount")>0){
+    html+="<br><br>بعد خصم "+num("discount")+"%: السعر للعميل <b>"+fmt(r.discounted)+"</b>"+
+      ' — صافي الربح <b class="'+(r.netAfterDiscount<0?"neg":"")+'">'+fmt(r.netAfterDiscount)+"</b>"+
+      " (هامش فعلي "+r.marginAfter.toFixed(1)+"%)<br>"+
+      "لو عاوز تحافظ على نفس الهامش بعد الخصم، اعرض المنتج بسعر <b>"+fmt(r.priceBeforeDiscount)+"</b> قبل الخصم.";
+  }
+  document.getElementById("res").innerHTML=html;
+}
+document.querySelectorAll("input").forEach(function(el){el.addEventListener("input",update);});
+update();
+</script>
+</body>
+</html>
